@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# Dados do usuário (gerados ao rodar o app)
+data/
+
+# OS
+.DS_Store
+Thumbs.db

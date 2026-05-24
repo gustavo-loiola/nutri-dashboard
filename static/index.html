@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Diário Nutricional</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="/static/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+  <meta name="theme-color" content="#22c55e">
+</head>
+<body class="loading">
+  <div id="server-warning" class="server-warning hidden">
+    <strong>Sem conexão com o servidor local.</strong>
+    Rode <code>python server.py</code> (ou <code>run.bat</code>) na pasta nutri-dashboard e recarregue a página.
+  </div>
+
+  <header>
+    <h1>Diário Nutricional</h1>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="diary">Diário</button>
+      <button class="tab-btn" data-tab="trends">Tendência</button>
+      <button class="tab-btn" data-tab="recipes">Receitas</button>
+      <button class="tab-btn" data-tab="foods">Alimentos</button>
+      <button class="tab-btn" data-tab="goals">Metas</button>
+      <button class="tab-btn" data-tab="profile">Perfil</button>
+      <button class="tab-btn" data-tab="history">Histórico</button>
+    </nav>
+  </header>
+
+  <!-- Bottom nav (mobile only) — espelha as tabs com ícones SVG -->
+  <nav class="bottom-nav" aria-label="Navegação principal">
+    <button class="bottom-nav-btn active" data-tab="diary" aria-label="Diário">
+      <span class="bn-icon" data-icon="diary"></span><span class="bn-label">Diário</span>
+    </button>
+    <button class="bottom-nav-btn" data-tab="trends" aria-label="Tendência">
+      <span class="bn-icon" data-icon="trends"></span><span class="bn-label">Tendência</span>
+    </button>
+    <button class="bottom-nav-btn" data-tab="recipes" aria-label="Receitas">
+      <span class="bn-icon" data-icon="recipes"></span><span class="bn-label">Receitas</span>
+    </button>
+    <button class="bottom-nav-btn" data-tab="foods" aria-label="Alimentos">
+      <span class="bn-icon" data-icon="foods"></span><span class="bn-label">Alimentos</span>
+    </button>
+    <button class="bottom-nav-btn" data-tab="profile" aria-label="Perfil">
+      <span class="bn-icon" data-icon="profile"></span><span class="bn-label">Perfil</span>
+    </button>
+    <button class="bottom-nav-btn" data-tab="goals" aria-label="Metas">
+      <span class="bn-icon" data-icon="goals"></span><span class="bn-label">Metas</span>
+    </button>
+    <button class="bottom-nav-btn" data-tab="history" aria-label="Histórico">
+      <span class="bn-icon" data-icon="history"></span><span class="bn-label">Histórico</span>
+    </button>
+  </nav>
+
+  <main>
+    <!-- ============== DIÁRIO ============== -->
+    <section id="tab-diary" class="tab-panel active">
+      <div class="skeleton-block">
+        <div class="skeleton-card">
+          <div class="skeleton-circle"></div>
+          <div class="skeleton-bars">
+            <div class="skeleton-bar"></div>
+            <div class="skeleton-bar"></div>
+            <div class="skeleton-bar"></div>
+            <div class="skeleton-bar"></div>
+          </div>
+        </div>
+      </div>
+      <div class="date-bar">
+        <button id="prev-day" class="icon-btn" aria-label="Dia anterior">&larr;</button>
+        <div class="date-context">
+          <input type="date" id="current-date">
+          <div class="date-weekday" id="date-weekday"></div>
+        </div>
+        <button id="next-day" class="icon-btn" aria-label="Próximo dia">&rarr;</button>
+        <button id="today-btn" class="secondary-btn">Hoje</button>
+        <button id="copy-from-btn" class="secondary-btn" title="Copiar refeições de outro dia">⎘ Copiar dia</button>
+        <div class="date-sparkline-wrap" title="Calorias dos últimos 7 dias">
+          <svg class="date-sparkline" id="date-sparkline" viewBox="0 0 140 36" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="date-sparkline-label" id="date-sparkline-label">últimos 7 dias</div>
+        </div>
+      </div>
+
+      <div class="totals-card hero-card">
+        <h2>Totais do dia</h2>
+        <div class="hero-content">
+          <div class="kcal-ring-wrap" id="kcal-ring-wrap">
+            <svg class="kcal-ring" viewBox="0 0 120 120" aria-hidden="true">
+              <defs>
+                <linearGradient id="kcal-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#22c55e"/>
+                  <stop offset="100%" stop-color="#4ade80"/>
+                </linearGradient>
+                <linearGradient id="kcal-gradient-over" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#f59e0b"/>
+                  <stop offset="100%" stop-color="#fbbf24"/>
+                </linearGradient>
+                <linearGradient id="kcal-gradient-way-over" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#dc2626"/>
+                  <stop offset="100%" stop-color="#f87171"/>
+                </linearGradient>
+              </defs>
+              <circle class="kcal-ring-track" cx="60" cy="60" r="52"/>
+              <circle class="kcal-ring-progress" id="kcal-ring-progress" cx="60" cy="60" r="52"
+                      stroke-dasharray="326.73" stroke-dashoffset="326.73"/>
+            </svg>
+            <div class="kcal-ring-center">
+              <div class="kcal-ring-value" id="kcal-ring-value">0</div>
+              <div class="kcal-ring-unit">kcal</div>
+              <div class="kcal-ring-meta" id="kcal-ring-meta">de 2200</div>
+            </div>
+          </div>
+          <div class="totals-grid" id="totals-grid"></div>
+        </div>
+        <div id="sodium-strip"></div>
+        <details id="micros-details" style="margin-top:16px">
+          <summary style="cursor:pointer; color:var(--text-dim); font-size:13px; user-select:none">Mostrar micronutrientes ▾</summary>
+          <div class="micros-grid" id="micros-grid" style="margin-top:12px"></div>
+          <p class="hint" style="margin-top:8px; font-size:11px">RDA = valor diário de referência da UE (rotulagem). *Algumas fontes da base ainda sem dado de micros.</p>
+        </details>
+      </div>
+
+      <div class="add-food-card">
+        <h2>Adicionar alimento</h2>
+        <div class="add-form">
+          <div class="form-row">
+            <label for="food-search">Alimento (digite 2+ letras)</label>
+            <input type="text" id="food-search" placeholder="ex: poulet, frango, yaourt, arroz..." autocomplete="off">
+            <ul id="search-results" class="search-results"></ul>
+          </div>
+          <div class="form-row inline">
+            <div>
+              <label for="food-amount">Quantidade</label>
+              <div class="qty-input">
+                <input type="number" id="food-amount" min="0" step="0.1" placeholder="Ex: 100">
+                <select id="food-unit" title="Unidade">
+                  <option value="g">g</option>
+                  <option value="ml" disabled>ml</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label for="food-meal">Refeição</label>
+              <select id="food-meal">
+                <option value="cafe">Café da manhã</option>
+                <option value="lanche_manha">Lanche da manhã</option>
+                <option value="almoco">Almoço</option>
+                <option value="lanche_tarde">Lanche da tarde</option>
+                <option value="jantar">Jantar</option>
+                <option value="ceia">Ceia</option>
+              </select>
+            </div>
+            <button id="add-entry-btn" class="primary-btn">Adicionar</button>
+          </div>
+          <div id="selected-food-preview" class="preview hidden"></div>
+          <div class="online-search-bar">
+            <button id="online-search-btn" class="secondary-btn">Buscar online (Open Food Facts) &rarr;</button>
+            <span class="hint">Para produtos industrializados (qualquer marca, código de barras)</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="meals-container"></div>
+    </section>
+
+    <!-- ============== TENDÊNCIA ============== -->
+    <section id="tab-trends" class="tab-panel">
+      <div class="card">
+        <h2>Resumo</h2>
+        <div id="streak-display" class="streak-display"></div>
+        <div id="insights-list" class="insights-list"></div>
+      </div>
+
+      <div class="card">
+        <h2>Heatmap de aderência</h2>
+        <div class="heatmap-controls">
+          <label>Métrica
+            <select id="heatmap-metric">
+              <option value="kcal" selected>Calorias</option>
+              <option value="protein">Proteína</option>
+              <option value="carb">Carboidrato</option>
+              <option value="fat">Gordura</option>
+              <option value="fiber">Fibra</option>
+            </select>
+          </label>
+        </div>
+        <div class="heatmap-wrap">
+          <div class="heatmap-labels-y">
+            <div></div>
+            <div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div><div>Dom</div>
+          </div>
+          <div class="heatmap-cols">
+            <div class="heatmap-labels-x" id="heatmap-labels-x"></div>
+            <div class="heatmap-grid" id="heatmap-grid"></div>
+          </div>
+        </div>
+        <div class="heatmap-legend">
+          <span class="hm-legend-item"><span class="hm-swatch hm-good"></span>na meta</span>
+          <span class="hm-legend-item"><span class="hm-swatch hm-meh"></span>perto</span>
+          <span class="hm-legend-item"><span class="hm-swatch hm-bad"></span>muito off</span>
+          <span class="hm-legend-item"><span class="hm-swatch hm-empty"></span>sem dados</span>
+          <span class="hm-legend-hint">clique numa célula para abrir o dia</span>
+        </div>
+        <div id="heatmap-tooltip" class="heatmap-tooltip hidden"></div>
+      </div>
+
+      <div class="card">
+        <h2>Esta semana vs. anterior</h2>
+        <p class="hint">Média diária de cada macro nos últimos 7 dias com dados, comparada com a semana anterior.</p>
+        <div id="week-comparison" class="week-comparison"></div>
+      </div>
+
+      <div class="card">
+        <h2>Tendência</h2>
+        <div class="trends-filters">
+          <label>Período
+            <select id="trend-period">
+              <option value="7">Últimos 7 dias</option>
+              <option value="14">Últimos 14 dias</option>
+              <option value="30" selected>Últimos 30 dias</option>
+              <option value="90">Últimos 90 dias</option>
+              <option value="180">Últimos 180 dias</option>
+            </select>
+          </label>
+          <label>Métrica
+            <select id="trend-metric">
+              <option value="kcal">Calorias</option>
+              <option value="protein" selected>Proteína</option>
+              <option value="carb">Carboidrato</option>
+              <option value="fat">Gordura</option>
+              <option value="fiber">Fibra</option>
+              <option value="sodium">Sódio</option>
+            </select>
+          </label>
+          <label>Agregação
+            <select id="trend-agg">
+              <option value="daily" selected>Diário</option>
+              <option value="weekly">Média semanal</option>
+            </select>
+          </label>
+        </div>
+        <div class="chart-wrap"><canvas id="trend-chart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h2>Distribuição de macros (período)</h2>
+        <div class="chart-wrap small"><canvas id="macro-pie"></canvas></div>
+        <div id="macro-summary" class="hint"></div>
+      </div>
+
+      <div class="card">
+        <h2>% das metas atingidas (período)</h2>
+        <div class="chart-wrap small"><canvas id="goals-bar"></canvas></div>
+      </div>
+
+      <div class="card">
+        <h2>Evolução de peso</h2>
+        <p class="hint">Pesagens registradas com linha pontilhada mostrando média móvel de 7 dias.</p>
+        <div class="chart-wrap"><canvas id="weight-chart"></canvas></div>
+        <div id="weight-trend-summary" class="hint" style="margin-top:8px"></div>
+      </div>
+
+      <div class="card">
+        <h2>Exportar dados</h2>
+        <p class="hint">Baixe seu diário em CSV para abrir no Excel/pandas/Power BI.</p>
+        <div class="backup-buttons">
+          <button id="export-csv-entries" class="secondary-btn">CSV por entrada (todas as refeições)</button>
+          <button id="export-csv-daily" class="secondary-btn">CSV resumo diário</button>
+          <button id="export-csv-weight" class="secondary-btn">CSV histórico de peso</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============== RECEITAS ============== -->
+    <section id="tab-recipes" class="tab-panel">
+      <div class="card">
+        <h2>Nova receita</h2>
+        <p class="hint">Crie um conjunto de ingredientes reutilizável (ex: "marmita de frango", "smoothie da manhã"). Vai aparecer na busca de alimentos do Diário.</p>
+        <div class="recipe-form">
+          <input type="text" id="recipe-name" placeholder="Nome da receita">
+          <input type="number" id="recipe-yield" placeholder="Peso final da receita pronta (g) — opcional" step="1">
+
+          <h3 class="subheading">Ingredientes</h3>
+          <div class="ingredient-add">
+            <input type="text" id="ingredient-search" placeholder="Buscar ingrediente..." autocomplete="off">
+            <ul id="ingredient-results" class="search-results"></ul>
+            <input type="number" id="ingredient-amount" placeholder="qtd" step="0.1">
+            <select id="ingredient-unit" title="Unidade">
+              <option value="g">g</option>
+              <option value="ml" disabled>ml</option>
+            </select>
+            <button id="add-ingredient-btn" class="secondary-btn">+ Adicionar</button>
+          </div>
+          <div id="ingredients-list"></div>
+
+          <div id="recipe-preview" class="preview hidden"></div>
+          <button id="save-recipe-btn" class="primary-btn">Salvar receita</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Minhas receitas</h2>
+        <div id="recipes-list"></div>
+      </div>
+    </section>
+
+    <!-- ============== ALIMENTOS ============== -->
+    <section id="tab-foods" class="tab-panel">
+      <div class="card">
+        <h2 id="cf-form-title">Cadastrar alimento personalizado</h2>
+        <p class="hint">Valores por 100 g do alimento.</p>
+        <div id="cf-edit-banner" class="cf-edit-banner hidden"></div>
+        <div class="custom-food-form">
+          <input type="text" id="cf-name" placeholder="Nome do alimento">
+          <input type="text" id="cf-category" placeholder="Categoria (opcional)">
+          <input type="number" id="cf-kcal" placeholder="Calorias (kcal)" step="0.1">
+          <input type="number" id="cf-protein" placeholder="Proteína (g)" step="0.1">
+          <input type="number" id="cf-carb" placeholder="Carboidrato (g)" step="0.1">
+          <input type="number" id="cf-fat" placeholder="Gordura (g)" step="0.1">
+          <input type="number" id="cf-fiber" placeholder="Fibra (g)" step="0.1">
+          <input type="number" id="cf-sodium" placeholder="Sódio (mg)" step="0.1">
+          <input type="number" id="cf-density" placeholder="Densidade (g/ml) — só p/ líquidos" step="0.001">
+        </div>
+        <details style="margin-top:12px">
+          <summary style="cursor:pointer; color:var(--text-dim); font-size:13px">Micronutrientes (opcional) ▾</summary>
+          <div class="custom-food-form" style="margin-top:10px">
+            <input type="number" id="cf-calcium"   placeholder="Cálcio (mg)"     step="0.1">
+            <input type="number" id="cf-iron"      placeholder="Ferro (mg)"      step="0.01">
+            <input type="number" id="cf-magnesium" placeholder="Magnésio (mg)"   step="0.1">
+            <input type="number" id="cf-zinc"      placeholder="Zinco (mg)"      step="0.01">
+            <input type="number" id="cf-potassium" placeholder="Potássio (mg)"   step="0.1">
+            <input type="number" id="cf-vitA"      placeholder="Vit. A (µg)"     step="0.1">
+            <input type="number" id="cf-vitC"      placeholder="Vit. C (mg)"     step="0.1">
+            <input type="number" id="cf-vitD"      placeholder="Vit. D (µg)"     step="0.01">
+            <input type="number" id="cf-vitB12"    placeholder="Vit. B12 (µg)"   step="0.01">
+          </div>
+        </details>
+        <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap">
+          <button id="save-custom-food" class="primary-btn">Salvar alimento</button>
+          <button id="cancel-edit-food" class="secondary-btn hidden">Cancelar edição</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Base de alimentos</h2>
+        <div class="filter-row">
+          <input type="text" id="foods-filter" placeholder="Filtrar nome ou categoria...">
+          <select id="foods-source">
+            <option value="all">Todas as origens</option>
+            <option value="TACO">TACO (BR)</option>
+            <option value="FR">Franceses</option>
+            <option value="custom">Personalizados</option>
+            <option value="recipe">Receitas</option>
+          </select>
+        </div>
+        <div id="foods-table-wrapper"></div>
+      </div>
+    </section>
+
+    <!-- ============== METAS ============== -->
+    <section id="tab-goals" class="tab-panel">
+      <div class="card">
+        <h2>Metas diárias</h2>
+        <p class="hint">Defina seus objetivos. As barras de progresso no Diário usam estes valores.</p>
+        <div class="goals-form">
+          <label>Calorias (kcal) <input type="number" id="goal-kcal" step="1"></label>
+          <label>Proteína (g) <input type="number" id="goal-protein" step="1"></label>
+          <label>Carboidrato (g) <input type="number" id="goal-carb" step="1"></label>
+          <label>Gordura (g) <input type="number" id="goal-fat" step="1"></label>
+          <label>Fibra (g) <input type="number" id="goal-fiber" step="1"></label>
+          <label>Sódio máx. (mg) <input type="number" id="goal-sodium" step="1"></label>
+          <button id="save-goals" class="primary-btn">Salvar metas</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Backup dos dados</h2>
+        <p class="hint">Todos os dados ficam em <code>data/nutri-data.json</code> na sua máquina. O servidor faz gravação atômica.</p>
+        <div class="backup-buttons">
+          <button id="export-data" class="secondary-btn">Exportar (JSON)</button>
+          <label for="import-data" class="secondary-btn file-label">Importar (JSON)</label>
+          <input type="file" id="import-data" accept="application/json" hidden>
+          <button id="snapshot-data" class="secondary-btn">Snapshot timestamped</button>
+          <button id="reset-data" class="danger-btn">Limpar tudo</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============== PERFIL ============== -->
+    <section id="tab-profile" class="tab-panel">
+      <div class="card">
+        <h2>Perfil corporal</h2>
+        <p class="hint">Usado para calcular sua TMB (gasto basal) e TDEE (gasto total). Fórmula Mifflin-St Jeor — padrão científico atual.</p>
+        <div class="profile-form">
+          <label>Sexo
+            <select id="pf-sex">
+              <option value="">—</option>
+              <option value="M">Masculino</option>
+              <option value="F">Feminino</option>
+            </select>
+          </label>
+          <label>Idade (anos) <input type="number" id="pf-age" min="10" max="120" step="1"></label>
+          <label>Altura (cm) <input type="number" id="pf-height" min="100" max="230" step="0.5"></label>
+          <label>Peso (kg) <input type="number" id="pf-weight" min="30" max="250" step="0.1"></label>
+          <label>Nível de atividade
+            <select id="pf-activity">
+              <option value="sedentary">Sedentário (× 1.2) — pouco/nenhum exercício</option>
+              <option value="light">Leve (× 1.375) — 1-3x/semana</option>
+              <option value="moderate" selected>Moderado (× 1.55) — 3-5x/semana</option>
+              <option value="active">Intenso (× 1.725) — 6-7x/semana</option>
+              <option value="very_active">Muito intenso (× 1.9) — atleta/2x dia</option>
+            </select>
+          </label>
+          <label>Objetivo
+            <select id="pf-goal">
+              <option value="cut">Cortar (déficit −20%)</option>
+              <option value="maintain" selected>Manter peso (TDEE)</option>
+              <option value="bulk">Bulk (superávit +10%)</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Cálculos</h2>
+        <div id="bmr-display" class="bmr-display">
+          <p class="hint" style="margin:0">Preencha sexo, idade, altura e peso para ver os cálculos.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Distribuição de macronutrientes</h2>
+        <p class="hint">Quanto % das calorias vem de cada macro. Deve somar 100%.</p>
+        <div class="macro-dist-form">
+          <label>Proteína (%) <input type="number" id="md-protein" min="0" max="100" step="1"></label>
+          <label>Carboidrato (%) <input type="number" id="md-carb" min="0" max="100" step="1"></label>
+          <label>Gordura (%) <input type="number" id="md-fat" min="0" max="100" step="1"></label>
+        </div>
+        <div class="dist-presets">
+          <span class="hint" style="margin:0">Presets:</span>
+          <button class="chip" data-preset="cut">Cut (40/35/25)</button>
+          <button class="chip" data-preset="balanced">Balanceado (30/40/30)</button>
+          <button class="chip" data-preset="lowcarb">Low carb (35/25/40)</button>
+          <button class="chip" data-preset="bulk">Bulk (25/50/25)</button>
+        </div>
+        <div id="macro-dist-warn" class="hint" style="color:var(--warning); display:none">⚠ A soma deve ser 100%.</div>
+      </div>
+
+      <div class="card">
+        <h2>Dias de treino (opcional)</h2>
+        <p class="hint">Marque os dias da semana em que você treina e quantas calorias extras quer naquele dia. Útil para ciclar dieta.</p>
+        <div class="weekday-toggles" id="weekday-toggles">
+          <label><input type="checkbox" data-dow="1"> Seg</label>
+          <label><input type="checkbox" data-dow="2"> Ter</label>
+          <label><input type="checkbox" data-dow="3"> Qua</label>
+          <label><input type="checkbox" data-dow="4"> Qui</label>
+          <label><input type="checkbox" data-dow="5"> Sex</label>
+          <label><input type="checkbox" data-dow="6"> Sáb</label>
+          <label><input type="checkbox" data-dow="0"> Dom</label>
+        </div>
+        <label style="margin-top:12px; display:block">Kcal extras em dia de treino
+          <input type="number" id="pf-training-bonus" min="0" max="2000" step="50" placeholder="ex: 300">
+        </label>
+      </div>
+
+      <div class="card">
+        <h2>Metas calculadas</h2>
+        <div id="calculated-goals" class="calculated-goals">
+          <p class="hint" style="margin:0">Preencha o perfil para ver as metas sugeridas.</p>
+        </div>
+        <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap">
+          <button id="pf-save" class="secondary-btn">Salvar perfil</button>
+          <button id="pf-apply" class="primary-btn">Aplicar metas calculadas</button>
+        </div>
+        <p class="hint" style="margin-top:8px">"Salvar perfil" guarda os dados. "Aplicar metas calculadas" também sobrescreve as metas da aba Metas com os valores calculados.</p>
+      </div>
+
+      <div class="card">
+        <h2>Histórico de peso</h2>
+        <p class="hint">Registre seu peso periodicamente. Ao salvar, o peso do perfil é atualizado automaticamente para o último valor.</p>
+        <div class="weight-add-form">
+          <label>Data <input type="date" id="weight-date"></label>
+          <label>Peso (kg) <input type="number" id="weight-kg" min="20" max="300" step="0.1" placeholder="ex: 72.5"></label>
+          <label>Nota (opcional) <input type="text" id="weight-note" placeholder="manhã / pós-treino / ..."></label>
+          <button id="weight-add" class="primary-btn">Registrar</button>
+        </div>
+        <div id="weight-summary" class="hint" style="margin-top:12px"></div>
+        <div id="weight-log-table" style="margin-top:12px"></div>
+      </div>
+    </section>
+
+    <!-- ============== HISTÓRICO ============== -->
+    <section id="tab-history" class="tab-panel">
+      <div class="card">
+        <h2>Últimos dias</h2>
+        <div id="history-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal busca online -->
+  <div id="online-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Buscar online (Open Food Facts)</h2>
+        <button class="icon-btn" id="online-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="online-search-form">
+          <input type="text" id="online-query" placeholder="Ex: skyr, danette, oreo, nestle...">
+          <button id="online-go" class="primary-btn">Buscar</button>
+        </div>
+        <p class="hint">Busca produtos com código de barras. Brasil + França + Mundo. Selecione um produto para adicionar à sua base.</p>
+        <div id="online-results"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal copiar dia -->
+  <div id="copy-modal" class="modal hidden">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>Copiar refeições de outro dia</h2>
+        <button class="icon-btn" id="copy-close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label style="font-size:12px;color:var(--text-dim)">Dia de origem
+          <input type="date" id="copy-source-date">
+        </label>
+        <div id="copy-source-meals" style="margin-top:16px"></div>
+        <div style="margin-top:16px;display:flex;gap:10px">
+          <button id="copy-apply" class="primary-btn">Adicionar selecionadas ao dia atual</button>
+          <button id="copy-apply-replace" class="secondary-btn">Substituir dia atual</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="/static/taco-foods.js"></script>
+  <script src="/static/french-foods.js"></script>
+  <script src="/static/portions.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
